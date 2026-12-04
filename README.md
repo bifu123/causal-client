@@ -147,7 +147,7 @@ history 收集整条链的 [chat] 瓶子（升序）
 
 ```bash
 # 1) 依赖
-pip install requests openai redis        # 直接在仓库里跑所需的最小依赖
+pip install requests openai redis httpx deepagents    # 直接在仓库里跑所需的最小依赖
 # 外部项目则改为： pip install causal-slicing causal-collapse
 
 # 2) 改配置
