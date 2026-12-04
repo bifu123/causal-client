@@ -4,10 +4,10 @@
 causal_config.py —— 元龙因果 Agent 的配置模块（切片器 + 坍塌器共用）
 
 参数示例：
-    base_url = http://192.168.66.39:8094
-    owner_id = dev
-    actor_id = 415135222
-    token    = 123456|4f3359bc9e9e0b66bd4f00a8b992491c
+    base_url = https://www.aicity.wang
+    owner_id = test1
+    actor_id = me
+    token    = 78e9449fb34a|093e782dfa02c02bd7fb3cc1fe3d9d9a
 
 用法：
     from causal_config import SLICER_KWARGS, COLLAPSER_KWARGS
@@ -20,13 +20,13 @@ causal_config.py —— 元龙因果 Agent 的配置模块（切片器 + 坍塌�
 
 """
 
-# http://192.168.66.39:8094/3d?owner_id=415135222_3787687088&actor_id=415135222&bot_id=3787687088&token=123456%7C4f3359bc9e9e0b66bd4f00a8b992491c&edit=true
+# https://www.aicity.wang/3d?owner_id=415135222_3787687088&actor_id=415135222&bot_id=3787687088&token=78e9449fb34a|093e782dfa02c02bd7fb3cc1fe3d9d9a&edit=true
 
 # ---- 因果星空连接 ----
-BASE_URL = "http://192.168.66.39:8094"
+BASE_URL = "https://www.aicity.wang"
 OWNER_ID = "415135222_3787687088"          # 兜底 owner_id；真实运行时按 source_id 现算复合场 {source_id}_{bot_id}
 ACTOR_ID = "415135222"
-TOKEN = "123456|4f3359bc9e9e0b66bd4f00a8b992491c"
+TOKEN = "78e9449fb34a|093e782dfa02c02bd7fb3cc1fe3d9d9a"
 
 # 元龙因果 Agent 机器人 ID（跨场共享主键，必填）
 BOT_ID = "3787687088"

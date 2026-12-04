@@ -15,7 +15,7 @@ import inspect
 #*************************
 
 ## 从关键字搜索事件列表
-def search_causal_by_keyword(keyword, config: RunnableConfig=None, owner_id=None, limit=50, method="POST", token=None):
+def search_causal_by_keyword(keyword, config: RunnableConfig=None, owner_id=None, limit=50, method="POST", token=None, bot_id=False):
     """
     根据关键字搜索事件列表
     
@@ -26,6 +26,7 @@ def search_causal_by_keyword(keyword, config: RunnableConfig=None, owner_id=None
     - limit (int, optional): 返回结果数量限制，默认为50,
     - method (str, optional): HTTP请求方法，"GET" 或 "POST"，默认为"POST"
     - token (str, optional): 私密场域的钥匙 token（"防盗门"鉴权）。登录/注册/签发钥匙后获得，访问私密场（is_share=False 的场）时需携带。**若非用户指定，请保持默认值为None**
+    - bot_id (bool, optional): 元龙因果 Agent 的机器人ID。通俗说：它就是本机器人在各个群聊/私聊场里留下的"跨场聊天历史"，以及由这些历史"聊天总结提炼"出的记忆节点。提供后系统会跨场检索该 bot 所有带 [chat] 标记的记忆节点并汇入搜索结果；为None时沿用 config 中本机器人的 bot_id（即并入本 bot 的跨场聊天历史与聊天总结提炼），如果为 False，则结果为普通事件节点
     
     返回:
     - dict: API响应结果，包含：
@@ -54,6 +55,9 @@ def search_causal_by_keyword(keyword, config: RunnableConfig=None, owner_id=None
     
     # 搜索特定用户的事件
     results = search_causal_by_keyword("祭祀", owner_id="222302526", limit=50)
+
+    # 并入本机器人的跨场 [chat] 记忆（bot_id=True 时沿用 config 中的本机器人ID）
+    results = search_causal_by_keyword("祭祀", owner_id="222302526", limit=50, bot_id=True)
     
     # 也可以使用 GET 请求 (相当于请求 URL: http://192.168.66.39:8094/api/v1/causal/search/keyword?keyword=祭祀&owner_id=222302526&limit=10 )
     results = search_causal_by_keyword("祭祀", owner_id="worker", limit=50, method="GET")
@@ -70,6 +74,15 @@ def search_causal_by_keyword(keyword, config: RunnableConfig=None, owner_id=None
     payload["owner_id"] = owner_id or config["configurable"]["slicer_kwargs"]["owner_id"]
     payload["token"] = token or config["configurable"]["slicer_kwargs"]["token"]
         
+    # bot_id：元龙因果 Agent 的机器人ID。通俗说：本机器人在各个群聊/私聊场留下的"跨场聊天历史"，以及由这些历史"聊天总结提炼"出的记忆节点
+    if bot_id == True:
+        bot_id = config["configurable"]["slicer_kwargs"].get("bot_id")
+        if bot_id:
+            payload["bot_id"] = str(bot_id)
+    else:
+        bot_id = False
+
+
     # 3. Add limit
     if limit is not None:
         payload["limit"] = limit
@@ -90,7 +103,7 @@ def search_causal_by_keyword(keyword, config: RunnableConfig=None, owner_id=None
     return result
 
 ## 从关键字搜索事件列表
-def search_causal_by_embed(keyword, config: RunnableConfig=None, owner_id=None, limit=100, token=None):
+def search_causal_by_embed(keyword, config: RunnableConfig=None, owner_id=None, limit=100, token=None, bot_id=False):
     """
     根据自然语言搜索事件列表
     
@@ -101,6 +114,7 @@ def search_causal_by_embed(keyword, config: RunnableConfig=None, owner_id=None, 
     - limit (int, optional): 返回结果数量限制，默认为100
     - threshold (float, optional): 余弦相似度阈值 (0-1)，过滤低于此值的结果，默认为0.0（不过滤）
     - token (str, optional): 私密场域的钥匙 token（"防盗门"鉴权）。登录/注册/签发钥匙后获得，访问私密场（is_share=False 的场）时需携带。**若非用户指定，请保持默认值为None**
+    - bot_id (bool, optional): 元龙因果 Agent 的机器人ID。通俗说：它就是本机器人在各个群聊/私聊场里留下的"跨场聊天历史"，以及由这些历史"聊天总结提炼"出的记忆节点。为 True 时系统会跨场检索 config 中本机器人 bot_id 下所有带 [chat] 标记的记忆节点并汇入搜索结果（即并入本 bot 的跨场聊天历史与聊天总结提炼）；如果为 False，则结果为普通事件节点，**若非用户指定，请保持默认值为False**
     
     返回:
     - dict: API响应结果，包含：
@@ -129,6 +143,9 @@ def search_causal_by_embed(keyword, config: RunnableConfig=None, owner_id=None, 
     results = search_causal_by_embed("商王祭祀", threshold=0.7)
     for item in results.get('data', []):
         print(f"事件标题: {item['node_id']}, 相关度: {item['relevance_score']}, 搜索模式: {item['search_mode']}, 向量相似度: {item.get('vector_similarity')}")
+
+    # 并入指定机器人的跨场 [chat] 记忆（bot_id 为空时沿用 config 中的本机器人ID）
+    results = search_causal_by_embed("商王祭祀", bot_id=True)
     """
     import requests
     url = f"{config["configurable"]["slicer_kwargs"]["base_url"]}/api/v1/causal/search/vector"
@@ -140,6 +157,15 @@ def search_causal_by_embed(keyword, config: RunnableConfig=None, owner_id=None, 
     payload["owner_id"] = owner_id or config["configurable"]["slicer_kwargs"]["owner_id"]
     payload["token"] = token or config["configurable"]["slicer_kwargs"]["token"]
         
+    # bot_id：元龙因果 Agent 的机器人ID。通俗说：本机器人在各个群聊/私聊场留下的"跨场聊天历史"，以及由这些历史"聊天总结提炼"出的记忆节点
+    if bot_id == True:
+        bot_id = config["configurable"]["slicer_kwargs"].get("bot_id")
+        if bot_id:
+            payload["bot_id"] = str(bot_id)
+    else:
+        bot_id = False
+
+
     # 3. Add limit
     if limit is not None:
         payload["limit"] = limit
@@ -157,7 +183,7 @@ def search_causal_by_embed(keyword, config: RunnableConfig=None, owner_id=None, 
     return result
 
 ## 点击事件
-def search_causal_by_serial(serial_id, config: RunnableConfig=None, actor_id=None, owner_id=None, max_eyes=None, token=None):
+def search_causal_by_serial(serial_id, config: RunnableConfig=None, actor_id=None, owner_id=None, max_eyes=None, token=None, bot_id=False):
     """
     处理事件节点点击、获取事件视界内容
     
@@ -168,6 +194,7 @@ def search_causal_by_serial(serial_id, config: RunnableConfig=None, actor_id=Non
     - owner_id (str, optional): 事件拥有者ID，因果链的创建者，**若非用户指定，请保持默认值为None**
     - max_eyes (float, optional): 望远镜功率（事件视界半径），默认值为None
     - token (str, optional): 私密场域的钥匙 token（"防盗门"鉴权）。登录/注册/签发钥匙后获得，访问私密场（is_share=False 的场）时需携带。**若非用户指定，请保持默认值为None**
+    - bot_id (bool, optional): 元龙因果 Agent 的机器人ID。通俗说：它就是本机器人在各个群聊/私聊场里留下的"跨场聊天历史"，以及由这些历史"聊天总结提炼"出的记忆节点。为 True 时并入 config 中本机器人 bot_id 对应的跨场 [chat] 记忆节点（即跨场聊天历史与聊天总结提炼），Agent 主动点击即获取"过往"事件视界（体现"我想到哪里去"）；如果为 False，则结果为普通事件节点，**若非用户指定，请保持默认值为False**
     
     返回:
     - dict: API响应结果，包含更新后的事件数据
@@ -202,8 +229,8 @@ def search_causal_by_serial(serial_id, config: RunnableConfig=None, actor_id=Non
         print(f"点击处理失败: {result.get('message')}")
         
     # curl 示例（命令行直接调用）
-    curl f"{config["configurable"]["slicer_kwargs"]["base_url"]}/api/v1/causal/click?serial_id=646&owner_id=222302526&actor_id=415135222&max_eyes=40" （局域网）
-    curl "http://aicity.wang:8094/api/v1/causal/click?serial_id=646&owner_id=222302526&actor_id=415135222&max_eyes=40" （互联网）
+    curl f"{config["configurable"]["slicer_kwargs"]["base_url"]}/api/v1/causal/click?serial_id=646&owner_id=222302526&actor_id=415135222&bot_id=3787687088&max_eyes=40" （局域网）
+    curl "http://aicity.wang:8094/api/v1/causal/click?serial_id=646&owner_id=222302526&actor_id=415135222&bot_id=3787687088&max_eyes=40" （互联网）
     """
     import requests
 
@@ -222,6 +249,15 @@ def search_causal_by_serial(serial_id, config: RunnableConfig=None, actor_id=Non
         payload["max_eyes"] = max_eyes
 
     payload["token"] = token or config["configurable"]["slicer_kwargs"]["token"]
+
+    # bot_id：元龙因果 Agent 的机器人ID。通俗说：本机器人在各个群聊/私聊场留下的"跨场聊天历史"，以及由这些历史"聊天总结提炼"出的记忆节点，点击时一并拉进"过往"视界
+    if bot_id == True:
+        bot_id = config["configurable"]["slicer_kwargs"].get("bot_id")
+        if bot_id:
+            payload["bot_id"] = str(bot_id)
+    else:
+        bot_id = False
+
 
     response = requests.post(url, json=payload)
     result = response.json()
@@ -299,20 +335,23 @@ def trigger_causal_node(node_id, action_tag, block_tag, event_tuple, config: Run
     """
     import requests
     url = f"{config["configurable"]["slicer_kwargs"]["base_url"]}/api/v1/causal/genesis"
-    
-    payload["owner_id"] = owner_id or config["configurable"]["slicer_kwargs"]["owner_id"]
-    payload["token"] = token or config["configurable"]["slicer_kwargs"]["token"]
-    
+
     payload = {
         "node_id": node_id,
-        "previous_node": previous_node,
         "block_tag": block_tag,
         "action_tag": action_tag,
         "event_tuple": event_tuple,
-        "owner_id": owner_id,
         "is_share": is_share,
         "return_serial_id": return_serial_id
     }
+
+    # owner_id / token 由 config 兜底（与其它因果工具一致）
+    payload["owner_id"] = owner_id or config["configurable"]["slicer_kwargs"]["owner_id"]
+    payload["token"] = token or config["configurable"]["slicer_kwargs"]["token"]
+
+    # 首贞不传 previous_node；又贞/对贞才接龙到前事件（多父事件可传列表或 "父1|父2"）
+    if previous_node is not None:
+        payload["previous_node"] = previous_node
     
     if full_image_url:
         payload["full_image_url"] = full_image_url
@@ -428,15 +467,13 @@ def delete_causal_node(node_id, config: RunnableConfig, owner_id=None, token=Non
     示例:
     delete_causal_node("王占曰：吉，其来")
     """
-    payload["owner_id"] = owner_id or config["configurable"]["slicer_kwargs"]["owner_id"]
-    payload["token"] = token or config["configurable"]["slicer_kwargs"]["token"]
-        
     import requests
     url = f"{config["configurable"]["slicer_kwargs"]["base_url"]}/api/v1/causal/delete"
-    
+
     payload = {
         "node_id": node_id,
-        "owner_id": owner_id
+        "owner_id": owner_id or config["configurable"]["slicer_kwargs"]["owner_id"],
+        "token": token or config["configurable"]["slicer_kwargs"]["token"]
     }
 
     response = requests.post(url, json=payload)
@@ -476,7 +513,7 @@ def get_causal_skeleton(serial_id, config: RunnableConfig, actor_id=None, owner_
     return response.json()
 
 ## 获取当前事件视界
-def get_current_event_horizon(config: RunnableConfig, actor_id=None, owner_id=None, max_eyes=None, token=None, bot=None):
+def get_current_event_horizon(config: RunnableConfig, actor_id=None, owner_id=None, max_eyes=None, token=None, bot=None, bot_id=False):
     """
     获取当前观测者在指定因果场中的事件视界。
     系统自动找到当前大股东节点（最高 survival_weight 事件），并以该节点为中心，
@@ -490,7 +527,8 @@ def get_current_event_horizon(config: RunnableConfig, actor_id=None, owner_id=No
     - owner_id (str, optional): 事件拥有者ID，覆盖 config 中的值
     - max_eyes (float, optional): 望远镜功率（事件视界半径）。如果为None，则使用系统默认值
     - token (str, optional): 私密场域的钥匙 token（"防盗门"鉴权）。登录/注册/签发钥匙后获得，访问私密场（is_share=False 的场）时需携带。**若非用户指定，请保持默认值为None**
-    - bot (str, optional): 是否是机器人的亲身经历。True: 光锥面包含而不限于机器人/Agent过往亲历的人和事、感悟； False: 普通事件焦点的光锥面。
+    - bot_id (bool, optional): 元龙因果 Agent 的机器人ID。通俗说：它就是本机器人在各个群聊/私聊场里留下的"跨场聊天历史"，以及由这些历史"聊天总结提炼"出的记忆节点。为 True 时并入 config 中本机器人 bot_id 对应的跨场 [chat] 记忆节点（即跨场聊天历史与聊天总结提炼），作为"当下"：系统推送的当前视界（与 bot=True 等价）；如果为 False，则结果为普通事件节点的视界，**若非用户指定，请保持默认值为False**
+    - bot (str, optional): 是否是机器人的亲身经历。True: 光锥面包含而不限于机器人/Agent过往亲历的人和事、感悟； False: 普通事件焦点的光锥面。**（与 bot_id 等价：bot=True 时自动带入 config 中本机器人的 bot_id，即并入其跨场聊天历史与聊天总结提炼）**
 
     返回:
     - dict: API响应结果，包含：
@@ -512,6 +550,8 @@ def get_current_event_horizon(config: RunnableConfig, actor_id=None, owner_id=No
     示例:
     # 直接获取当前观测者的事件视界
     result = get_current_event_horizon(config, max_eyes=40)
+    # 并入本机器人的跨场 [chat] 记忆（bot_id=True 或 bot=True 时沿用 config 中的本机器人ID）
+    result = get_current_event_horizon(config, max_eyes=40, bot_id=True)
     if result.get('status') == 'success':
         anchor = result.get('data')
         print(f"=== 大股东节点 ===")
@@ -540,8 +580,15 @@ def get_current_event_horizon(config: RunnableConfig, actor_id=None, owner_id=No
 
     params["token"] = token or config["configurable"]["slicer_kwargs"]["token"]
     
-    if bot == True:
-        params["bot_id"] = config["configurable"]["slicer_kwargs"]["bot_id"]
+    # bot_id：元龙因果 Agent 的机器人ID。通俗说：本机器人在各个群聊/私聊场留下的"跨场聊天历史"，以及由这些历史"聊天总结提炼"出的记忆节点
+    # - bot_id=True 或 bot=True：沿用 config 中本机器人的 bot_id，并入其跨场 [chat] 记忆（即跨场聊天历史与聊天总结提炼）
+    # - bot_id=False 且 bot 不为 True：只取普通事件焦点的光锥面
+    if bot_id == True or bot == True:
+        final_bot_id = config["configurable"]["slicer_kwargs"].get("bot_id")
+        if final_bot_id:
+            params["bot_id"] = str(final_bot_id)
+    else:
+        bot_id = False
     
 
 
